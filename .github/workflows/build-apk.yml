@@ -40,12 +40,54 @@ jobs:
           fi
           npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
-            npx cap init 'Absensi sinema' 'com.absensisinema' --web-dir=www
+            npx cap init 'Absensi Sinema' 'com.absensisinema' --web-dir=www
           fi
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Configure Android permissions and WebView camera grant
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text(encoding="utf-8")
+          perms = [
+            "<uses-permission android:name=\"android.permission.INTERNET\" />",
+            "<uses-permission android:name=\"android.permission.CAMERA\" />",
+            
+            "<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" />",
+          ]
+          perms = [p for p in perms if p]
+          for p in perms:
+            if p not in text:
+              text = text.replace("<application", p + "\n    <application", 1)
+          if True and "android.hardware.camera" not in text:
+            text = text.replace("<application", "<uses-feature android:name=\"android.hardware.camera\" android:required=\"false\" />\n    <application", 1)
+          manifest.write_text(text, encoding="utf-8")
+
+          main_activity = Path("android/app/src/main/java")
+          for java_file in main_activity.rglob("MainActivity.java"):
+            code = java_file.read_text(encoding="utf-8")
+            if "onPermissionRequest" not in code:
+              helper = """
+              @Override
+              public void onCreate(android.os.Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                android.webkit.WebView webView = getBridge().getWebView();
+                webView.setWebChromeClient(new com.getcapacitor.BridgeWebChromeClient(getBridge()) {
+                  @Override
+                  public void onPermissionRequest(final android.webkit.PermissionRequest request) {
+                    runOnUiThread(() -> request.grant(request.getResources()));
+                  }
+                });
+              }
+              """
+              idx = code.rfind("}")
+              if idx != -1:
+                java_file.write_text(code[:idx] + helper + "\n}\n", encoding="utf-8")
+          PY
 
       - name: Build Debug APK
         working-directory: android
