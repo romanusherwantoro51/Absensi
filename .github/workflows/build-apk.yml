@@ -11,15 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -40,7 +40,7 @@ jobs:
           fi
           npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
-            npx cap init 'Absensi Sinema' 'com.absensisinema' --web-dir=www
+            npx cap init 'Absensi Digital' 'com.absensi.sinema' --web-dir=www
           fi
           if [ ! -d "android" ]; then
             npx cap add android
@@ -56,7 +56,7 @@ jobs:
           perms = [
             "<uses-permission android:name=\"android.permission.INTERNET\" />",
             "<uses-permission android:name=\"android.permission.CAMERA\" />",
-            
+            "<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />",
             "<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" />",
           ]
           perms = [p for p in perms if p]
@@ -98,7 +98,7 @@ jobs:
 
       - name: Upload APK Artifact
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
-          name: absensi-sinema-v1.0.0
+          name: absensi-digital-v1.0.0
           path: android/app/build/outputs/apk/debug/app-debug.apk
